@@ -10,7 +10,7 @@ Trabalho final do curso de Ciência de Dados(LabEduc). Análise de dois anos (20
 
 ## Painel
 
-**Abrir online:** [COLE AQUI O LINK DO STREAMLIT]
+**Abrir online:** (https://dashboard-port-alder.streamlit.app)
 
 O painel foi feito em Streamlit
 

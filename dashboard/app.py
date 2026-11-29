@@ -1,5 +1,5 @@
 from pathlib import Path
-
+import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
 
@@ -25,12 +25,12 @@ st.caption("Associação de 14 hotéis · 2027–2028 · dados sintéticos")
 
 with st.expander("Sobre este painel"):
     st.markdown("""
-**Público:** (escreva aqui)
+**Público:** a diretoria da associação de hoteleiros de Port Alder, que acompanha os 14 hotéis ao mesmo tempo. O gerente de um hotel também pode usar o painel: basta filtrar pelo hotel dele.
 
 **Decisões que o painel ajuda a tomar:**
-1. (decisão 1)
-2. (decisão 2)
-3. (decisão 3)
+1. **Em quais hotéis intervir primeiro?** (aba *Concorrência*) Hotéis com RGI abaixo de 100 estão perdendo receita para os concorrentes diretos. O mapa mostra se o problema é de preço ou de ocupação.
+2. **A política de preços semanal merece confiança?** (aba *Decisões de preço*) Compara o resultado da semana seguinte quando o hotel aumenta, mantém ou reduz o preço.
+3. **Onde investir para melhorar a experiência do hóspede?** (aba *Hóspedes*) Mostra quais motivos concentram mais avaliações.
 """)
     
     st.sidebar.header("Filtros")
