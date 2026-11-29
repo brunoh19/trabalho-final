@@ -2,7 +2,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import pandas as pd
 import streamlit as st
-
+import io 
 import graficos as g
 
 st.set_page_config(page_title="Port Alder · Painel de Receita", layout="wide")
@@ -33,21 +33,53 @@ with st.expander("Sobre este painel"):
 3. **Onde investir para melhorar a experiência do hóspede?** (aba *Hóspedes*) Mostra quais motivos concentram mais avaliações.
 """)
     
-    st.sidebar.header("Filtros")
+st.sidebar.header("Filtros")
 anos_disp = sorted(semanal["ano"].unique())
-anos = st.sidebar.multiselect("Ano", anos_disp, default=anos_disp)
-tiers = st.sidebar.multiselect("Tier", g.ORDEM_TIER, default=g.ORDEM_TIER)
-hoteis_disp = sorted(semanal[semanal["tier"].isin(tiers)]["hotel_name"].unique())
-hoteis = st.sidebar.multiselect("Hotel", hoteis_disp, default=hoteis_disp)
+hoteis_disp = sorted(semanal["hotel_name"].unique())
 
-f = semanal[semanal["ano"].isin(anos) & semanal["hotel_name"].isin(hoteis)]
-d = decisoes[decisoes["ano"].isin(anos) & decisoes["hotel"].isin(hoteis)]
-c = cenarios[cenarios["ano"].isin(anos) & cenarios["hotel"].isin(hoteis)]
+with st.sidebar.form("filtros"):
+    anos = st.multiselect("Ano", anos_disp, default=anos_disp)
+    tiers = st.multiselect("Tier", g.ORDEM_TIER, default=g.ORDEM_TIER)
+    hoteis = st.multiselect("Hotel", hoteis_disp, default=hoteis_disp)
+    st.form_submit_button("Aplicar filtros")
+
+# hotéis efetivamente selecionados (respeita o tier escolhido)
+sel = semanal[semanal["tier"].isin(tiers) & semanal["hotel_name"].isin(hoteis)]
+hoteis_sel = tuple(sorted(sel["hotel_name"].unique()))
+anos_sel = tuple(sorted(anos))
+f = sel[sel["ano"].isin(anos_sel)]
 
 if f.empty:
     st.warning("Nenhum dado para os filtros escolhidos. Selecione ao menos um ano, um tier e um hotel.")
     st.stop()
-    
+
+
+@st.cache_data(show_spinner="Gerando gráfico...", max_entries=100)
+def grafico_png(nome, anos, hoteis):
+    """Cria o gráfico uma vez por combinação de filtros e guarda a imagem pronta (PNG)."""
+    if nome in ("comparacao_tiers", "evolucao_eventos", "quadrantes"):
+        base, col = semanal, "hotel_name"
+    elif nome in ("resultado_decisoes", "desvio_mars"):
+        base, col = decisoes, "hotel"
+    else:
+        base, col = cenarios, "hotel"
+    dados = base[base["ano"].isin(anos) & base[col].isin(hoteis)]
+    if dados.empty:
+        return None
+    fig = getattr(g, nome)(dados)
+    buf = io.BytesIO()
+    fig.savefig(buf, format="png", dpi=120, bbox_inches="tight")
+    return buf.getvalue()
+
+
+def mostrar_grafico(nome):
+    png = grafico_png(nome, anos_sel, hoteis_sel)
+    if png is None:
+        st.info("Sem dados para os filtros escolhidos.")
+    else:
+        st.image(png)
+
+
 def calcular_kpis(f):
     disp, vend = f["available_rooms"].sum(), f["rooms_sold"].sum()
     com_nota = f["mean_rating"].notna()
@@ -81,31 +113,23 @@ def tabela_hoteis(f):
 kpis = calcular_kpis(f)
 for coluna, (rotulo, valor) in zip(st.columns(len(kpis)), kpis.items()):
     coluna.metric(rotulo, valor)
-    
-aba1, aba2, aba3, aba4 = st.tabs(["Visão geral", "Concorrência", "Decisões de preço", "Hóspedes"])
 
-with aba1:
-    g.mostrar(g.comparacao_tiers(f))
-    g.mostrar(g.evolucao_eventos(f))
+secao = st.radio("Seção", ["Visão geral", "Concorrência", "Decisões de preço", "Hóspedes"],
+                 horizontal=True, label_visibility="collapsed")
 
-with aba2:
-    g.mostrar(g.quadrantes(f))
+if secao == "Visão geral":
+    mostrar_grafico("comparacao_tiers")
+    mostrar_grafico("evolucao_eventos")
+elif secao == "Concorrência":
+    mostrar_grafico("quadrantes")
     st.subheader("Hotéis ordenados por RGI")
     st.dataframe(tabela_hoteis(f), hide_index=True)
+elif secao == "Decisões de preço":
+    mostrar_grafico("resultado_decisoes")
+    mostrar_grafico("desvio_mars")
+else:
+    mostrar_grafico("cenarios_dist")
 
-with aba3:
-    if d.empty:
-        st.info("Sem decisões de preço para os filtros escolhidos.")
-    else:
-        g.mostrar(g.resultado_decisoes(d))
-        g.mostrar(g.desvio_mars(d))
-
-with aba4:
-    if c.empty:
-        st.info("Sem avaliações para os filtros escolhidos.")
-    else:
-        g.mostrar(g.cenarios_dist(c))
-        
 st.divider()
 st.caption("Fonte: dataset Nice Rooms (Kaggle), sintético: as conclusões valem apenas para Port Alder. "
            "Indicadores ponderados (soma ÷ soma). O ano segue o início de cada semana.")

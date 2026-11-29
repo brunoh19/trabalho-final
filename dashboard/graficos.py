@@ -3,6 +3,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import seaborn as sns
 
+
 sns.set_theme(style="whitegrid", context="notebook")
 
 ORDEM_TIER = ["luxury", "upscale", "boutique", "midscale", "economy"]
