@@ -23,7 +23,7 @@ O painel foi feito em Streamlit
 | Etapa 3 · banco de dados | `notebook/bancodedados.ipynb`, `banco/nice_rooms.db`, `banco/diagrama.png` |
 | Etapa 4 · visualização | `notebook/visualizacao.ipynb` |
 | Etapa 5 · painel | `dashboard/app.py` (código) |
-| Etapa 6 · fechamento | `diario_de_campo.md`, `relatorio_executivo`, `apresentacao` |
+| Etapa 6 · fechamento | `diario_de_campo.md` |
 
 Os notebooks já estão **executados**, com as saídas visíveis.
 
@@ -55,9 +55,7 @@ trabalho-final/
 ├── notebook/           
 ├── banco/              
 ├── dashboard/          
-├── diario_de_campo.md
-├── relatorio_executivo
-└── apresentacao
+└── diario_de_campo.md
 ```
 
 ## Ferramentas
